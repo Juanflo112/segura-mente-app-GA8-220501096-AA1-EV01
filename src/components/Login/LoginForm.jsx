@@ -60,8 +60,8 @@ const LoginForm = () => {
                     localStorage.setItem('rememberMe', 'true');
                 }
                 
-                // Redirigir al dashboard
-                navigate('/dashboard');
+                // Redirigir al dashboard usando replace para evitar volver al login con el botón atrás
+                navigate('/dashboard', { replace: true });
             } else {
                 // Manejar errores específicos
                 if (data.emailNotVerified) {

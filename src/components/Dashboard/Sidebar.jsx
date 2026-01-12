@@ -13,7 +13,12 @@ const Sidebar = ({ isOpen, onInteraction, onMenuClick, onMouseLeave }) => {
 
   const handleLogout = () => {
     console.log('Cerrando sesión...');
-    navigate('/login');
+    // Limpiar toda la información del usuario
+    localStorage.removeItem('token');
+    localStorage.removeItem('userData');
+    localStorage.removeItem('rememberMe');
+    // Navegar al login sin permitir volver atrás
+    navigate('/login', { replace: true });
   };
 
   const handleMouseMove = () => {

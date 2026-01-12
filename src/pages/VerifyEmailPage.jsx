@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Logo from '../components/Logo/Logo';
 import './RegisterPage.css';
@@ -8,9 +8,16 @@ const VerifyEmailPage = () => {
   const navigate = useNavigate();
   const [status, setStatus] = useState('verifying'); // verifying, success, error
   const [message, setMessage] = useState('Verificando tu correo electrónico...');
+  const verificationAttempted = useRef(false);
 
   useEffect(() => {
     const verifyEmail = async () => {
+      // Prevenir múltiples llamadas en desarrollo (React 18 StrictMode)
+      if (verificationAttempted.current) {
+        return;
+      }
+      verificationAttempted.current = true;
+
       const token = searchParams.get('token');
 
       if (!token) {

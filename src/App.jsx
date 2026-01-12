@@ -6,6 +6,7 @@ import VerificationPage from './pages/VerificationPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import SuccessPage from './pages/SuccessPage';
 import DashboardPage from './pages/DashboardPage';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -18,7 +19,11 @@ function App() {
         <Route path="/verify" element={<VerifyEmailPage />} />
         <Route path="/exito" element={<SuccessPage />} />
         <Route path="/success" element={<SuccessPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/dashboard" element={
+          <ProtectedRoute>
+            <DashboardPage />
+          </ProtectedRoute>
+        } />
       </Routes>
     </Router>
   );
