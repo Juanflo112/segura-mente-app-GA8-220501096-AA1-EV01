@@ -218,6 +218,51 @@ class User {
             throw new Error('Error al eliminar usuario: ' + error.message);
         }
     }
+
+    /**
+     * Guardar token de recuperación de contraseña
+     */
+    static async savePasswordResetToken(email, token, expirationDate) {
+        try {
+            const [result] = await db.query(
+                'UPDATE usuarios SET token_recuperacion = ?, token_recuperacion_expira = ? WHERE email = ?',
+                [token, expirationDate, email]
+            );
+            return result.affectedRows > 0;
+        } catch (error) {
+            throw new Error('Error al guardar token de recuperación: ' + error.message);
+        }
+    }
+
+    /**
+     * Buscar usuario por token de recuperación válido
+     */
+    static async findByPasswordResetToken(token) {
+        try {
+            const [rows] = await db.query(
+                'SELECT * FROM usuarios WHERE token_recuperacion = ? AND token_recuperacion_expira > NOW()',
+                [token]
+            );
+            return rows[0];
+        } catch (error) {
+            throw new Error('Error al buscar por token de recuperación: ' + error.message);
+        }
+    }
+
+    /**
+     * Limpiar token de recuperación después de usarlo
+     */
+    static async clearPasswordResetToken(email) {
+        try {
+            const [result] = await db.query(
+                'UPDATE usuarios SET token_recuperacion = NULL, token_recuperacion_expira = NULL WHERE email = ?',
+                [email]
+            );
+            return result.affectedRows > 0;
+        } catch (error) {
+            throw new Error('Error al limpiar token de recuperación: ' + error.message);
+        }
+    }
 }
 
 module.exports = User;

@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { sendVerificationEmail, sendWelcomeEmail } = require('../utils/email');
+const { sendVerificationEmail, sendWelcomeEmail, sendPasswordResetEmail } = require('../utils/email');
 
 /**
  * Controlador para el registro de usuario
@@ -303,6 +303,128 @@ exports.login = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Error al iniciar sesión',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+
+/**
+ * Controlador para solicitar recuperación de contraseña
+ */
+exports.forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        console.log('Solicitud de recuperación de contraseña para:', email);
+
+        // 1. Validar que se envió el email
+        if (!email) {
+            return res.status(400).json({
+                success: false,
+                message: 'El correo electrónico es obligatorio'
+            });
+        }
+
+        // 2. Buscar usuario por email
+        const user = await User.findByEmail(email);
+        
+        // Por seguridad, no revelar si el usuario existe o no
+        // Siempre responder éxito pero solo enviar email si el usuario existe
+        if (user) {
+            // 3. Generar token de recuperación único
+            const resetToken = crypto.randomBytes(32).toString('hex');
+            
+            // 4. Calcular fecha de expiración (1 hora desde ahora)
+            const expirationDate = new Date(Date.now() + 3600000); // 1 hora
+
+            // 5. Guardar token en la base de datos
+            await User.savePasswordResetToken(email, resetToken, expirationDate);
+
+            // 6. Enviar email de recuperación
+            try {
+                await sendPasswordResetEmail(email, user.nombre_usuario, resetToken);
+                console.log('Email de recuperación enviado a:', email);
+            } catch (emailError) {
+                console.error('Error al enviar email de recuperación:', emailError.message);
+                // No retornar error al usuario por seguridad
+            }
+        } else {
+            console.log('Usuario no encontrado, pero responderemos éxito por seguridad');
+        }
+
+        // 7. Respuesta genérica (por seguridad)
+        res.status(200).json({
+            success: true,
+            message: 'Si el correo existe en nuestro sistema, recibirás instrucciones para recuperar tu contraseña.'
+        });
+
+    } catch (error) {
+        console.error('Error en recuperación de contraseña:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error al procesar la solicitud',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+};
+
+/**
+ * Controlador para restablecer la contraseña
+ */
+exports.resetPassword = async (req, res) => {
+    try {
+        const { token, newPassword } = req.body;
+
+        console.log('Intento de restablecimiento de contraseña con token');
+
+        // 1. Validar que se enviaron los datos necesarios
+        if (!token || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: 'Token y nueva contraseña son obligatorios'
+            });
+        }
+
+        // 2. Validar que la contraseña cumpla los requisitos
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: 'La contraseña debe tener al menos 8 caracteres'
+            });
+        }
+
+        // 3. Buscar usuario por token válido (no expirado)
+        const user = await User.findByPasswordResetToken(token);
+        
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: 'Token inválido o expirado. Por favor solicita un nuevo enlace de recuperación.'
+            });
+        }
+
+        // 4. Encriptar la nueva contraseña
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        // 5. Actualizar la contraseña en la base de datos
+        await User.updatePassword(user.email, hashedPassword);
+
+        // 6. Limpiar el token de recuperación
+        await User.clearPasswordResetToken(user.email);
+
+        console.log('Contraseña actualizada exitosamente para:', user.email);
+
+        // 7. Respuesta exitosa
+        res.status(200).json({
+            success: true,
+            message: 'Contraseña actualizada exitosamente. Ya puedes iniciar sesión con tu nueva contraseña.'
+        });
+
+    } catch (error) {
+        console.error('Error al restablecer contraseña:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Error al restablecer la contraseña',
             error: process.env.NODE_ENV === 'development' ? error.message : undefined
         });
     }

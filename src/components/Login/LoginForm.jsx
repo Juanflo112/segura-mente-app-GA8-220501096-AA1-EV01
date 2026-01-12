@@ -134,7 +134,7 @@ const LoginForm = () => {
 
       <div className="form-links">
         <a href="/registro" className="link">¿Aún no estas registrado?</a>
-        <a href="/recuperar-password" className="link">¿Olvidaste tu contraseña?</a>
+        <a href="/forgot-password" className="link">¿Olvidaste tu contraseña?</a>
       </div>
 
       <button type="submit" className="submit-button" disabled={isLoading}>
